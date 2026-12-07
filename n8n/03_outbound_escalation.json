@@ -1,0 +1,214 @@
+{
+  "name": "TunicChain - Outbound escalation (Django webhook -> farmer & GDA auditor)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tunicchain-events",
+        "options": {}
+      },
+      "name": "Webhook from Django",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c1",
+      "webhookId": "tunicchain-events"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true
+          },
+          "conditions": [
+            {
+              "leftValue": "={{$json.headers['x-tunic-token']}}",
+              "rightValue": "={{$env.N8N_INBOUND_TOKEN}}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "name": "Check shared token",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "c2"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.body.event}}",
+                    "rightValue": "anomaly.critical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "outputKey": "critical"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.body.event}}",
+                    "rightValue": "receipt.anchored",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "outputKey": "receipt"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Route by event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        440,
+        0
+      ],
+      "id": "c3"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$env.TELEGRAM_FIELD_OPERATORS_CHAT}}",
+        "text": "=⚠️ Tanbih: {{$json.body.data.anomaly_type}} fel parcelle {{$json.body.data.node_code}} ({{$json.body.data.governorate}}). Score IF {{$json.body.data.score}}. Ochkor techni9 yemchi ychouf.",
+        "additionalFields": {}
+      },
+      "name": "Darja alert to field operators",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        -120
+      ],
+      "id": "c4",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "TunicChain bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "tunicchain@gda.tn",
+        "toEmail": "={{$env.GDA_AUDITOR_EMAIL}}",
+        "subject": "=Reçu cryptographique {{$json.body.data.governorate}} - {{$json.body.data.thread_id}}",
+        "emailFormat": "text",
+        "text": "=Règlement ancré sur WaterCoopQuotaRegistry.sol\nThread agent: {{$json.body.data.thread_id}}\nTx: {{$json.body.data.tx_hash}} (bloc {{$json.body.data.block}})\nCommitment ZK: {{$json.body.data.commitment}}\nVérification: GET /api/v1/zk-receipts/{{$json.body.data.commitment}}/audit-opening/",
+        "options": {}
+      },
+      "name": "Audit slip to Regional GDA Auditor",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        680,
+        80
+      ],
+      "id": "c5",
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{$env.TELEGRAM_FARMERS_CHAT}}",
+        "text": "={{$json.body.data.darja_message}}",
+        "additionalFields": {}
+      },
+      "name": "Darja confirmation to farmer",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        260
+      ],
+      "id": "c6",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "TunicChain bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook from Django": {
+      "main": [
+        [
+          {
+            "node": "Check shared token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check shared token": {
+      "main": [
+        [
+          {
+            "node": "Route by event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Route by event": {
+      "main": [
+        [
+          {
+            "node": "Darja alert to field operators",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Audit slip to Regional GDA Auditor",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Darja confirmation to farmer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "active": false
+}

@@ -1,0 +1,143 @@
+{
+  "name": "TunicChain - 06:00 Open-Meteo ET0 -> Django",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Daily 06:00 (Africa/Tunis)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a1"
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "latitude",
+              "value": "35.1676,35.0382,34.4250,35.6781"
+            },
+            {
+              "name": "longitude",
+              "value": "8.8365,9.4849,8.7842,10.0963"
+            },
+            {
+              "name": "daily",
+              "value": "et0_fao_evapotranspiration,temperature_2m_max,relative_humidity_2m_mean"
+            },
+            {
+              "name": "timezone",
+              "value": "Africa/Tunis"
+            },
+            {
+              "name": "forecast_days",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Open-Meteo FAO ET0",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "a2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const govs = ['Kasserine','Sidi_Bouzid','Gafsa','Kairouan'];\nconst data = $input.first().json;\nconst arr = Array.isArray(data) ? data : [data];\nreturn arr.map((loc, i) => ({ json: {\n  governorate: govs[i],\n  date: loc.daily.time[0],\n  et0_mm: loc.daily.et0_fao_evapotranspiration[0],\n  temp_max_c: loc.daily.temperature_2m_max[0],\n  humidity_pct: loc.daily.relative_humidity_2m_mean[0],\n  sirocco_alert: loc.daily.temperature_2m_max[0] >= 38,\n  source: 'open-meteo/n8n'\n}}));"
+      },
+      "name": "Map to WeatherBulletin",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "a3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{($env.DJANGO_URL || 'http://web:8000') + '/api/v1/external-weather/'}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Tunic-Token",
+              "value": "={{$env.N8N_INBOUND_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "name": "POST /api/v1/external-weather/",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "a4"
+    }
+  ],
+  "connections": {
+    "Daily 06:00 (Africa/Tunis)": {
+      "main": [
+        [
+          {
+            "node": "Open-Meteo FAO ET0",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open-Meteo FAO ET0": {
+      "main": [
+        [
+          {
+            "node": "Map to WeatherBulletin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map to WeatherBulletin": {
+      "main": [
+        [
+          {
+            "node": "POST /api/v1/external-weather/",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Africa/Tunis"
+  },
+  "active": false
+}

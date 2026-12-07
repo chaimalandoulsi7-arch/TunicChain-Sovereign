@@ -1,0 +1,131 @@
+{
+  "name": "TunicChain - Telegram Darja voice/SMS -> Django agent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ]
+      },
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b1",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "TunicChain bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{($env.DJANGO_URL || 'http://web:8000') + '/api/auth/login/'}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({username: $env.AGENT_SERVICE_USER || 'agent_service', password: $env.AGENT_SERVICE_PASSWORD}) }}",
+        "options": {}
+      },
+      "name": "Login AGENT_SERVICE (JWT)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "b2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{($env.DJANGO_URL || 'http://web:8000') + '/api/v1/darja-intent/'}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$json.access}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({text: $('Telegram Trigger').item.json.message.text || '', channel: 'Telegram'}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "POST /api/v1/darja-intent/",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "b3"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$('Telegram Trigger').item.json.message.chat.id}}",
+        "text": "={{ ($json.final_recommendation || '').split('Darja SMS:').pop().trim() }}",
+        "additionalFields": {}
+      },
+      "name": "Reply in Darja",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "b4",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "TunicChain bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Login AGENT_SERVICE (JWT)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Login AGENT_SERVICE (JWT)": {
+      "main": [
+        [
+          {
+            "node": "POST /api/v1/darja-intent/",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST /api/v1/darja-intent/": {
+      "main": [
+        [
+          {
+            "node": "Reply in Darja",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "active": false
+}

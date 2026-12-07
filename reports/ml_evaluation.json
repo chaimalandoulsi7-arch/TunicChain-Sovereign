@@ -1,0 +1,218 @@
+{
+  "generated_at": "2026-12-04T13:26:25.134451+00:00",
+  "dataset": {
+    "nodes": 8,
+    "hours": 120,
+    "step_min": 10,
+    "points": 17280,
+    "anomalous_points": 744,
+    "injected_events": 16,
+    "seed": 2
+  },
+  "point_level": {
+    "IsolationForest": {
+      "precision": 0.4342,
+      "recall": 0.6035,
+      "f1": 0.5051,
+      "tp": 449,
+      "fp": 585,
+      "fn": 295,
+      "tn": 15951
+    },
+    "RollingZScore": {
+      "precision": 0.0914,
+      "recall": 0.0632,
+      "f1": 0.0747,
+      "tp": 47,
+      "fp": 467,
+      "fn": 697,
+      "tn": 16069
+    },
+    "DomainRules": {
+      "precision": 0.9402,
+      "recall": 0.6129,
+      "f1": 0.7421,
+      "tp": 456,
+      "fp": 29,
+      "fn": 288,
+      "tn": 16507
+    },
+    "Ensemble": {
+      "precision": 0.8755,
+      "recall": 0.6237,
+      "f1": 0.7284,
+      "tp": 464,
+      "fp": 66,
+      "fn": 280,
+      "tn": 16470
+    }
+  },
+  "ensemble_per_metric": {
+    "FLOW": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 96,
+      "fp": 0,
+      "fn": 0,
+      "tn": 5664
+    },
+    "MOISTURE": {
+      "precision": 0.9081,
+      "recall": 0.649,
+      "f1": 0.757,
+      "tp": 257,
+      "fp": 26,
+      "fn": 139,
+      "tn": 5338
+    },
+    "TEMP": {
+      "precision": 0.7351,
+      "recall": 0.4405,
+      "f1": 0.5509,
+      "tp": 111,
+      "fp": 40,
+      "fn": 141,
+      "tn": 5468
+    }
+  },
+  "event_level": {
+    "recall": 1.0,
+    "per_type": {
+      "PIPE_BURST": {
+        "events": 3,
+        "detected": 3,
+        "event_recall": 1.0
+      },
+      "SENSOR_STUCK": {
+        "events": 4,
+        "detected": 4,
+        "event_recall": 1.0
+      },
+      "SIROCCO_STRESS": {
+        "events": 7,
+        "detected": 7,
+        "event_recall": 1.0
+      },
+      "WATER_THEFT": {
+        "events": 2,
+        "detected": 2,
+        "event_recall": 1.0
+      }
+    },
+    "events": [
+      {
+        "node": "TST-000",
+        "kind": "WATER_THEFT",
+        "start_h": 25.0,
+        "detected": true,
+        "first_detection_delay_min": 0
+      },
+      {
+        "node": "TST-000",
+        "kind": "SIROCCO_STRESS",
+        "start_h": 94.4,
+        "detected": true,
+        "first_detection_delay_min": 0
+      },
+      {
+        "node": "TST-001",
+        "kind": "SIROCCO_STRESS",
+        "start_h": 41.7,
+        "detected": true,
+        "first_detection_delay_min": 0
+      },
+      {
+        "node": "TST-001",
+        "kind": "PIPE_BURST",
+        "start_h": 58.4,
+        "detected": true,
+        "first_detection_delay_min": 0
+      },
+      {
+        "node": "TST-002",
+        "kind": "SIROCCO_STRESS",
+        "start_h": 101.1,
+        "detected": true,
+        "first_detection_delay_min": 0
+      },
+      {
+        "node": "TST-002",
+        "kind": "SENSOR_STUCK",
+        "start_h": 111.3,
+        "detected": true,
+        "first_detection_delay_min": 90
+      },
+      {
+        "node": "TST-003",
+        "kind": "SIROCCO_STRESS",
+        "start_h": 36.3,
+        "detected": true,
+        "first_detection_delay_min": 0
+      },
+      {
+        "node": "TST-003",
+        "kind": "PIPE_BURST",
+        "start_h": 46.6,
+        "detected": true,
+        "first_detection_delay_min": 0
+      },
+      {
+        "node": "TST-004",
+        "kind": "PIPE_BURST",
+        "start_h": 89.9,
+        "detected": true,
+        "first_detection_delay_min": 0
+      },
+      {
+        "node": "TST-004",
+        "kind": "SENSOR_STUCK",
+        "start_h": 104.4,
+        "detected": true,
+        "first_detection_delay_min": 90
+      },
+      {
+        "node": "TST-005",
+        "kind": "SIROCCO_STRESS",
+        "start_h": 111.4,
+        "detected": true,
+        "first_detection_delay_min": 0
+      },
+      {
+        "node": "TST-005",
+        "kind": "SIROCCO_STRESS",
+        "start_h": 28.2,
+        "detected": true,
+        "first_detection_delay_min": 0
+      },
+      {
+        "node": "TST-006",
+        "kind": "SENSOR_STUCK",
+        "start_h": 71.0,
+        "detected": true,
+        "first_detection_delay_min": 90
+      },
+      {
+        "node": "TST-006",
+        "kind": "SENSOR_STUCK",
+        "start_h": 103.9,
+        "detected": true,
+        "first_detection_delay_min": 90
+      },
+      {
+        "node": "TST-007",
+        "kind": "SIROCCO_STRESS",
+        "start_h": 26.6,
+        "detected": true,
+        "first_detection_delay_min": 0
+      },
+      {
+        "node": "TST-007",
+        "kind": "WATER_THEFT",
+        "start_h": 73.0,
+        "detected": true,
+        "first_detection_delay_min": 0
+      }
+    ]
+  }
+}

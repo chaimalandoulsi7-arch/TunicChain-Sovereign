@@ -1,0 +1,44 @@
+// Contract-first gRPC service for high-speed telemetry ingestion (DS2 spec, Listing 2 + EvaluateNodeAnomaly).
+syntax = "proto3";
+
+package tunisovereign;
+
+service TelemetryIngestService {
+  // client-streaming: the field simulator streams HMAC-signed packets, Django answers once at the end
+  rpc StreamTelemetry (stream TelemetryPacket) returns (IngestAck);
+  // unary: run the LangGraph agent on a plot right now (auditor-triggered) and return the tx hash
+  rpc TriggerUrgentAudit (AuditRequest) returns (AuditResponse);
+  // unary: ML verdict for a plot over its recent telemetry (no side effects)
+  rpc EvaluateNodeAnomaly (NodeRequest) returns (AnomalyVerdict);
+}
+
+message TelemetryPacket {
+  string node_code = 1;
+  string metric_type = 2;     // MOISTURE | FLOW | TEMP | STOCK
+  double value = 3;
+  string iso_timestamp = 4;
+  string signature_hmac = 5;  // hex HMAC-SHA256(secret, "node|metric|value|ts")
+  bool is_injected_anomaly = 6; // ground-truth label (simulator only, for evaluation)
+}
+
+message IngestAck {
+  int32 accepted_count = 1;
+  bool anomaly_triggered = 2;
+  string agent_thread_id = 3;
+  int32 rejected_count = 4;
+  int32 anomalies_detected = 5;
+}
+
+message AuditRequest { string node_code = 1; string reason = 2; }
+message AuditResponse { string status = 1; string tx_hash = 2; string thread_id = 3; string recommendation = 4; }
+
+message NodeRequest { string node_code = 1; }
+message AnomalyVerdict {
+  string node_code = 1;
+  bool is_anomalous = 2;
+  string anomaly_type = 3;
+  string severity = 4;
+  double isolation_forest_score = 5;
+  double rolling_z_score = 6;
+  double forecasted_deficit_24h = 7;
+}
