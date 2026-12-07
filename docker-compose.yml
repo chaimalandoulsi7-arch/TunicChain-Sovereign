@@ -1,0 +1,118 @@
+# TunicChain-Sovereign - one command:  docker compose up --build
+#   Dashboard   http://localhost:8501      (login auditor_kas / Tunic2026!)
+#   REST API    http://localhost:8000/api/v1/        GraphQL IDE  http://localhost:8000/graphql/
+#   gRPC        localhost:50051                       MCP (HTTP)   http://localhost:8765/mcp
+#   Anvil EVM   http://localhost:8545                 n8n          http://localhost:5678
+# Demo telemetry:  docker compose --profile demo run --rm simulator --scenario figure3
+name: tunicchain
+
+x-app: &app
+  build: .
+  image: tunicchain-app:latest
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-env
+    DATABASE_URL: postgresql://tunic:tunic@postgres:5432/tunicchain
+    REDIS_URL: redis://redis:6379/0
+    WEB3_PROVIDER_URL: http://anvil:8545
+    GRPC_TARGET: grpc:50051
+    API_BASE_URL: http://web:8000
+    N8N_WEBHOOK_URL: http://n8n:5678/webhook/tunicchain-events
+  volumes:
+    - chain-artifacts:/app/blockchain/artifacts   # shared contract address (web <-> grpc)
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tunic
+      POSTGRES_PASSWORD: tunic
+      POSTGRES_DB: tunicchain
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tunic -d tunicchain"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:latest
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--chain-id", "31337", "--block-time", "1"]
+    ports: ["8545:8545"]
+
+  web:
+    <<: *app
+    command: ["web"]
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_started}
+      anvil: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/', timeout=3)"]
+      interval: 5s
+      retries: 40
+      start_period: 20s
+
+  grpc:
+    <<: *app
+    command: ["grpc"]
+    ports: ["50051:50051"]
+    depends_on:
+      web: {condition: service_healthy}
+
+  mcp:
+    <<: *app
+    command: ["mcp"]
+    ports: ["8765:8765"]
+    depends_on:
+      web: {condition: service_healthy}
+
+  dashboard:
+    <<: *app
+    command: ["dashboard"]
+    ports: ["8501:8501"]
+    depends_on:
+      web: {condition: service_healthy}
+
+  n8n:
+    image: n8nio/n8n:latest
+    ports: ["5678:5678"]
+    environment:
+      GENERIC_TIMEZONE: Africa/Tunis
+      TZ: Africa/Tunis
+      N8N_SECURE_COOKIE: "false"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      DJANGO_URL: http://web:8000
+      N8N_INBOUND_TOKEN: ${N8N_INBOUND_TOKEN:-n8n-shared-token}
+      AGENT_SERVICE_USER: agent_service
+      AGENT_SERVICE_PASSWORD: Tunic2026!
+    volumes:
+      - n8ndata:/home/node/.n8n
+      - ./n8n:/workflows:ro      # import: docker compose exec n8n n8n import:workflow --separate --input=/workflows
+
+  simulator:
+    <<: *app
+    profiles: ["demo"]
+    restart: "no"
+    entrypoint: ["scripts/entrypoint.sh", "simulator"]
+    command: ["--scenario", "figure3", "--realtime", "0.5"]
+    depends_on: [grpc]
+
+  ollama:   # optional local LLM: docker compose --profile ollama up ; set LLM_PROVIDER=ollama
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    ports: ["11434:11434"]
+    volumes: [ollama:/root/.ollama]
+
+volumes:
+  pgdata:
+  n8ndata:
+  ollama:
+  chain-artifacts:

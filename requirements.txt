@@ -1,0 +1,40 @@
+# --- Core backend ---
+Django>=6.0,<6.1
+djangorestframework>=3.16
+djangorestframework-simplejwt>=5.5
+django-filter>=25.1
+django-cors-headers>=4.7
+python-dotenv>=1.1
+psycopg[binary]>=3.2
+psycopg-pool>=3.2
+whitenoise>=6.9
+# --- GraphQL / gRPC / realtime ---
+strawberry-graphql-django>=0.60
+grpcio>=1.70
+grpcio-tools>=1.70
+protobuf>=5.29
+channels>=4.2
+channels-redis>=4.2
+daphne>=4.1
+# --- Agent / MCP / LLM ---
+langgraph>=1.0
+langgraph-checkpoint-postgres>=2.0
+langchain-groq>=0.3
+langchain-ollama>=0.3
+mcp[cli]>=1.20,<2
+pydantic>=2.10
+# --- ML ---
+scikit-learn>=1.6
+numpy>=2.1
+pandas>=2.2
+scipy>=1.14
+# --- Blockchain ---
+web3>=7.10,<8
+py-solc-x>=2.0
+# --- Dashboard ---
+streamlit>=1.45
+plotly>=6.0
+requests>=2.32
+# --- Tests ---
+pytest>=8.3
+pytest-django>=4.10
